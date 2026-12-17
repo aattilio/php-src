@@ -198,6 +198,12 @@ ZEND_API void ZEND_FASTCALL zend_objects_store_del(zend_object *object) /* {{{ *
 			GC_ADD_FLAGS(object, IS_OBJ_FREE_CALLED);
 			GC_SET_REFCOUNT(object, 1);
 			object->handlers->free_obj(object);
+			/* A reference may have been added during free_obj(), e.g. by WeakReference::get(). */
+			if (GC_REFCOUNT(object) > 1) {
+				EG(objects_store).object_buckets[handle] = object;
+				GC_DELREF(object);
+				return;
+			}
 		}
 		ptr = ((char*)object) - object->handlers->offset;
 		GC_REMOVE_FROM_BUFFER(object);
